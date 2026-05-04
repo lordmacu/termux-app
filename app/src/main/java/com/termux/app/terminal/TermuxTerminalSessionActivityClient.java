@@ -35,7 +35,10 @@ import com.termux.terminal.TextStyle;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.InputStream;
+import java.util.Collections;
+import java.util.HashSet;
 import java.util.Properties;
+import java.util.Set;
 
 /** The {@link TerminalSessionClient} implementation that may require an {@link Activity} for its interface methods. */
 public class TermuxTerminalSessionActivityClient extends TermuxTerminalSessionClientBase {
@@ -49,6 +52,10 @@ public class TermuxTerminalSessionActivityClient extends TermuxTerminalSessionCl
     private int mBellSoundId;
 
     private static final String LOG_TAG = "TermuxTerminalSessionActivityClient";
+
+    /** Sessions where we're waiting for the AI detection markers to appear in the buffer. */
+    private final Set<TerminalSession> mAiDetectionPending =
+        Collections.synchronizedSet(new HashSet<>());
 
     public TermuxTerminalSessionActivityClient(TermuxActivity activity) {
         this.mActivity = activity;
@@ -119,6 +126,41 @@ public class TermuxTerminalSessionActivityClient extends TermuxTerminalSessionCl
         if (!mActivity.isVisible()) return;
 
         if (mActivity.getCurrentSession() == changedSession) mActivity.getTerminalView().onScreenUpdated();
+
+        // Check for AI tool detection markers
+        if (mAiDetectionPending.contains(changedSession)) {
+            scanForAiMarkers(changedSession);
+        }
+    }
+
+    /** Scans the session's screen buffer for AI tool markers and updates buttons if found. */
+    private void scanForAiMarkers(TerminalSession session) {
+        com.termux.terminal.TerminalEmulator emulator = session.getEmulator();
+        if (emulator == null) return;
+
+        com.termux.terminal.TerminalBuffer screen = emulator.getScreen();
+        // Read visible screen + last 100 scrollback rows
+        String text = screen.getSelectedText(0, -100, 10000, 9999, true);
+
+        boolean hasClaudeMarker   = text.contains("__CLAUDE_OK__");
+        boolean hasCodExMarker    = text.contains("__CODEX_OK__");
+        boolean hasOpenCodeMarker = text.contains("__OPENCODE_OK__");
+
+        // Only act once at least one marker (or the "none" sentinel) is found
+        if (!hasClaudeMarker && !hasCodExMarker && !hasOpenCodeMarker
+                && !text.contains("__AICHECK_DONE__")) return;
+
+        mAiDetectionPending.remove(session);
+
+        Set<String> tools = new HashSet<>();
+        if (hasClaudeMarker)   tools.add("claude");
+        if (hasCodExMarker)    tools.add("codex");
+        if (hasOpenCodeMarker) tools.add("opencode");
+
+        mActivity.onAiToolsDetected(session, tools);
+
+        // Clean up the detection output so it doesn't pollute the terminal.
+        if (session.isRunning()) session.write("clear\r");
     }
 
     @Override
@@ -137,6 +179,10 @@ public class TermuxTerminalSessionActivityClient extends TermuxTerminalSessionCl
 
     @Override
     public void onSessionFinished(@NonNull TerminalSession finishedSession) {
+        // Clean up AI detection state for the finished session.
+        mAiDetectionPending.remove(finishedSession);
+        mActivity.cleanupAiSession(finishedSession);
+
         TermuxService service = mActivity.getTermuxService();
 
         if (service == null || service.wantsToStop()) {
@@ -302,6 +348,9 @@ public class TermuxTerminalSessionActivityClient extends TermuxTerminalSessionCl
         // be stale, like current session not selected or scrolled to.
         checkAndScrollToSession(session);
         updateBackgroundColor();
+
+        // Update floating AI buttons to reflect tools detected for this session.
+        mActivity.updateAiButtonsForCurrentSession();
     }
 
     void notifyOfSessionChange() {
@@ -386,6 +435,35 @@ public class TermuxTerminalSessionActivityClient extends TermuxTerminalSessionCl
 
             mActivity.getDrawer().closeDrawers();
         }
+    }
+
+    /** Run the ssh command for the given bookmark on the currently active session. */
+    public void addSshSession(com.termux.app.ssh.SshBookmark bookmark) {
+        // Use the current active session — never open a new terminal for SSH.
+        final TerminalSession sshSession = mActivity.getCurrentSession();
+        if (sshSession == null || !sshSession.isRunning()) return;
+
+        mActivity.getDrawer().closeDrawers();
+        mActivity.markAsSshSession(sshSession);
+
+        final String sshCommand = bookmark.buildSshCommand() + "\r";
+        sshSession.write(sshCommand);
+
+        // After SSH has had time to connect (~1.5 s), probe the remote server for AI tools.
+        // Short enough to feel snappy, long enough to skip past a password prompt on key auth.
+        mActivity.getTerminalView().postDelayed(() -> {
+            if (sshSession.isRunning()) {
+                mAiDetectionPending.add(sshSession);
+                sshSession.write("which claude >/dev/null 2>&1 && echo __CLAUDE_OK__; which codex >/dev/null 2>&1 && echo __CODEX_OK__; which opencode >/dev/null 2>&1 && echo __OPENCODE_OK__; echo __AICHECK_DONE__\r");
+
+                // Timeout: if markers never arrive in 3 s, assume nothing is installed.
+                mActivity.getTerminalView().postDelayed(() -> {
+                    if (mAiDetectionPending.remove(sshSession)) {
+                        mActivity.onAiToolsDetected(sshSession, Collections.emptySet());
+                    }
+                }, 3000);
+            }
+        }, 1500);
     }
 
     public void setCurrentStoredSession() {

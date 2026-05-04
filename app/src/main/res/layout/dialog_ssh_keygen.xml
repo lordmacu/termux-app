@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:paddingStart="24dp"
+    android:paddingEnd="24dp"
+    android:paddingTop="16dp"
+    android:paddingBottom="8dp">
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="Nombre del archivo"
+        android:textSize="12sp"
+        android:textColor="?android:attr/textColorSecondary" />
+
+    <EditText
+        android:id="@+id/keygen_field_name"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:hint="id_ed25519"
+        android:inputType="textNoSuggestions"
+        android:text="id_ed25519"
+        android:fontFamily="monospace"
+        android:singleLine="true" />
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="16dp"
+        android:text="Tipo de clave"
+        android:textSize="12sp"
+        android:textColor="?android:attr/textColorSecondary" />
+
+    <RadioGroup
+        android:id="@+id/keygen_type_group"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal">
+
+        <RadioButton
+            android:id="@+id/keygen_type_ed25519"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="ed25519"
+            android:checked="true" />
+
+        <RadioButton
+            android:id="@+id/keygen_type_rsa"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="16dp"
+            android:text="rsa" />
+
+    </RadioGroup>
+
+
+</LinearLayout>

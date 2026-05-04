@@ -91,6 +91,13 @@ public class ExtraKeysConstants {
             put("BKSP", "⌫"); // U+232B ⌫ ERASE TO THE LEFT sometimes seen and easy to understand
             put("DEL", "⌦"); // U+2326 ⌦ ERASE TO THE RIGHT not well known but easy to understand
             put("DRAWER", "☰"); // U+2630 ☰ TRIGRAM FOR HEAVEN not well known but easy to understand
+            put("CC", "^C^C"); // Double Ctrl+C to exit interactive programs like Claude CLI
+            put("CLEAR", "clear"); // Run 'clear' to wipe the terminal screen
+            put("CLAUDE", "Claude"); // Claude Code CLI
+            put("CODEX", "Codex");   // OpenAI Codex CLI
+            put("OPENCODE", "OpenCode"); // OpenCode CLI
+            put("PHRASES", "···");   // Toggle quick-phrase bar
+            put("AIOPT",  "✦");     // Optimize text with local Gemma model
             put("KEYBOARD", "⌨"); // U+2328 ⌨ KEYBOARD not well known but easy to understand
             put("PASTE", "⎘"); // U+2398
             put("SCROLL", "⇳"); // U+21F3

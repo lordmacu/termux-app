@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <!-- Letter "A" representing typography -->
+    <path android:fillColor="#FFFFFF"
+        android:pathData="M9,4L3,20h3l1.5,-4h7L16,20h3L13,4ZM8.5,13L11,6.5 13.5,13Z" />
+    <!-- Baseline rule -->
+    <path android:fillColor="#FFFFFF"
+        android:pathData="M2,22 H22 V23.2 H2 Z" />
+</vector>

@@ -799,4 +799,76 @@ public class TermuxTerminalViewClient extends TermuxTerminalViewClientBase {
             session.getEmulator().paste(text);
     }
 
+    @Override
+    public void onTextToOptimize(String text) {
+        Logger.logDebug(LOG_TAG, "onTextToOptimize called with: " + text);
+        TerminalSession session = mActivity.getCurrentSession();
+        if (session == null) {
+            Logger.logWarn(LOG_TAG, "Session is null");
+            return;
+        }
+        if (!session.isRunning()) {
+            Logger.logWarn(LOG_TAG, "Session not running");
+            return;
+        }
+
+        com.termux.app.ai.LocalLlmHelper llm = mActivity.getLocalLlmHelper();
+        Logger.logDebug(LOG_TAG, "LLM helper: " + llm + ", isReady: " + (llm != null ? llm.isReady() : "N/A"));
+        if (llm == null) {
+            Toast.makeText(mActivity, "LLM no disponible, enviando texto original", Toast.LENGTH_SHORT).show();
+            session.write(text);
+            return;
+        }
+        if (!llm.isModelDownloaded()) {
+            Toast.makeText(mActivity, "Modelo no descargado, enviando texto original", Toast.LENGTH_SHORT).show();
+            session.write(text);
+            return;
+        }
+        if (!llm.isReady()) {
+            Toast.makeText(mActivity, "Cargando modelo Gemma...", Toast.LENGTH_SHORT).show();
+            new Thread(() -> {
+                try {
+                    llm.initialize();
+                    mActivity.runOnUiThread(() -> runOptimize(llm, text, session));
+                } catch (Exception e) {
+                    mActivity.runOnUiThread(() -> {
+                        Toast.makeText(mActivity,
+                            "Error al cargar modelo: " + e.getMessage(),
+                            Toast.LENGTH_LONG).show();
+                        session.write(text);
+                    });
+                }
+            }).start();
+            return;
+        }
+
+        runOptimize(llm, text, session);
+    }
+
+    private void runOptimize(com.termux.app.ai.LocalLlmHelper llm, String text, TerminalSession session) {
+        Toast.makeText(mActivity, "Procesando con Gemma...", Toast.LENGTH_SHORT).show();
+        llm.optimizeAsync(text,
+            /* onToken */ partial -> {},
+            /* onDone */ optimized -> {
+                mActivity.runOnUiThread(() -> {
+                    Logger.logDebug(LOG_TAG, "LLM done, result: " + optimized);
+                    if (optimized != null && !optimized.isEmpty()) {
+                        Toast.makeText(mActivity, "Texto optimizado enviado", Toast.LENGTH_SHORT).show();
+                        session.write(optimized);
+                    } else {
+                        Logger.logWarn(LOG_TAG, "LLM returned empty, writing original");
+                        session.write(text);
+                    }
+                });
+            },
+            /* onError */ err -> {
+                mActivity.runOnUiThread(() -> {
+                    Logger.logWarn(LOG_TAG, "LLM optimization failed: " + err);
+                    Toast.makeText(mActivity, "Error LLM: " + err, Toast.LENGTH_LONG).show();
+                    session.write(text);
+                });
+            }
+        );
+    }
+
 }

@@ -33,6 +33,7 @@ import android.view.inputmethod.BaseInputConnection;
 import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputConnection;
 import android.widget.Scroller;
+import android.widget.Toast;
 
 import androidx.annotation.Nullable;
 import androidx.annotation.RequiresApi;
@@ -124,6 +125,9 @@ public final class TerminalView extends View {
     private String[] mAutoFillHints = new String[0];
 
     private final boolean mAccessibilityEnabled;
+
+    /** If true, text from IME (voice dictation) will be optimized via LLM before sending to terminal. */
+    volatile boolean mVoiceOptimizeEnabled;
 
     /** The {@link KeyEvent} is generated from a virtual keyboard, like manually with the {@link KeyEvent#KeyEvent(int, int)} constructor. */
     public final static int KEY_EVENT_SOURCE_VIRTUAL_KEYBOARD = KeyCharacterMap.VIRTUAL_KEYBOARD; // -1
@@ -280,6 +284,18 @@ public final class TerminalView extends View {
         TERMINAL_VIEW_KEY_LOGGING_ENABLED = value;
     }
 
+    private void showDictationToast(final String text) {
+        post(() -> Toast.makeText(getContext().getApplicationContext(),
+            "Dictado: " + text, Toast.LENGTH_SHORT).show());
+    }
+
+    public void setVoiceOptimizeEnabled(boolean value) {
+        mVoiceOptimizeEnabled = value;
+    }
+
+    public boolean isVoiceOptimizeEnabled() {
+        return mVoiceOptimizeEnabled;
+    }
 
 
     /**
@@ -305,6 +321,7 @@ public final class TerminalView extends View {
 
     @Override
     public InputConnection onCreateInputConnection(EditorInfo outAttrs) {
+        android.util.Log.d("VoiceDebug", "onCreateInputConnection: this=" + this + " mVoiceOptimizeEnabled=" + mVoiceOptimizeEnabled);
         // Ensure that inputType is only set if TerminalView is selected view with the keyboard and
         // an alternate view is not selected, like an EditText. This is necessary if an activity is
         // initially started with the alternate view or if activity is returned to from another app
@@ -320,14 +337,9 @@ public final class TerminalView extends View {
                 // https://cs.android.com/android/platform/superproject/+/android-11.0.0_r40:packages/inputmethods/LatinIME/java/src/com/android/inputmethod/latin/InputAttributes.java;l=79
                 outAttrs.inputType = InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS;
             } else {
-                // Using InputType.NULL is the most correct input type and avoids issues with other hacks.
-                //
-                // Previous keyboard issues:
-                // https://github.com/termux/termux-packages/issues/25
-                // https://github.com/termux/termux-app/issues/87.
-                // https://github.com/termux/termux-app/issues/126.
-                // https://github.com/termux/termux-app/issues/137 (japanese chars and TYPE_NULL).
-                outAttrs.inputType = InputType.TYPE_NULL;
+                // Using TYPE_CLASS_TEXT instead of TYPE_NULL to allow voice dictation to work.
+                // TYPE_NULL causes some IMEs (especially GBoard) to not send commitText properly.
+                outAttrs.inputType = InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS;
             }
         } else {
             // Corresponds to android:inputType="text"
@@ -342,16 +354,25 @@ public final class TerminalView extends View {
 
             @Override
             public boolean finishComposingText() {
+                android.util.Log.d("VoiceDebug", "finishComposingText: this=" + this + " mVoiceOptimizeEnabled=" + mVoiceOptimizeEnabled);
                 if (TERMINAL_VIEW_KEY_LOGGING_ENABLED) mClient.logInfo(LOG_TAG, "IME: finishComposingText()");
                 super.finishComposingText();
 
-                sendTextToTerminal(getEditable());
+                if (mVoiceOptimizeEnabled) {
+                    CharSequence text = getEditable();
+                    if (text != null && text.length() > 0) {
+                        mClient.onTextToOptimize(text.toString());
+                    }
+                } else {
+                    sendTextToTerminal(getEditable());
+                }
                 getEditable().clear();
                 return true;
             }
 
             @Override
             public boolean commitText(CharSequence text, int newCursorPosition) {
+                android.util.Log.d("VoiceDebug", "commitText: this=" + this + " text=" + text + ", mVoiceOptimizeEnabled=" + mVoiceOptimizeEnabled);
                 if (TERMINAL_VIEW_KEY_LOGGING_ENABLED) {
                     mClient.logInfo(LOG_TAG, "IME: commitText(\"" + text + "\", " + newCursorPosition + ")");
                 }
@@ -359,9 +380,14 @@ public final class TerminalView extends View {
 
                 if (mEmulator == null) return true;
 
-                Editable content = getEditable();
-                sendTextToTerminal(content);
-                content.clear();
+                if (mVoiceOptimizeEnabled && text != null && text.length() > 0) {
+                    android.util.Log.d("VoiceDebug", "commitText: calling onTextToOptimize");
+                    mClient.onTextToOptimize(text.toString());
+                } else {
+                    Editable content = getEditable();
+                    sendTextToTerminal(content);
+                    content.clear();
+                }
                 return true;
             }
 

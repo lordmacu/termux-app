@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <!-- Server rack rows -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M2,3H22V7H2V3ZM3,4V6H21V4H3Z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M2,9H22V13H2V9ZM3,10V12H21V10H3Z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M2,15H22V19H2V15ZM3,16V18H21V16H3Z" />
+    <!-- LED dots (circles drawn as paths: M cx,cy m -r,0 a r,r,0,1,0,2r,0 a r,r,0,1,0,-2r,0) -->
+    <path
+        android:fillColor="#4CAF50"
+        android:pathData="M19,5 m-0.8,0 a0.8,0.8,0,1,0,1.6,0 a0.8,0.8,0,1,0,-1.6,0" />
+    <path
+        android:fillColor="#4CAF50"
+        android:pathData="M19,11 m-0.8,0 a0.8,0.8,0,1,0,1.6,0 a0.8,0.8,0,1,0,-1.6,0" />
+    <path
+        android:fillColor="#4CAF50"
+        android:pathData="M19,17 m-0.8,0 a0.8,0.8,0,1,0,1.6,0 a0.8,0.8,0,1,0,-1.6,0" />
+</vector>

@@ -36,14 +36,21 @@ android {
         implementation "io.noties.markwon:recycler:$markwonVersion"
         implementation 'com.google.guava:listenablefuture:9999.0-empty-to-avoid-conflict-with-guava'
 
+        // On-device LLM inference (Gemma via MediaPipe) — requires Android 10+ at runtime
+        // Exclude Guava to avoid -android vs -jre variant conflict (we keep 24.1-jre for MoreFiles/RecursiveDeleteOption)
+        implementation('com.google.mediapipe:tasks-genai:0.10.24') {
+            exclude group: 'com.google.guava', module: 'guava'
+        }
+
         implementation project(":terminal-view")
         implementation project(":termux-shared")
     }
 
     defaultConfig {
+        applicationId "com.termux"
         minSdkVersion project.properties.minSdkVersion.toInteger()
         targetSdkVersion project.properties.targetSdkVersion.toInteger()
-        versionCode 118
+        versionCode 141
         versionName "0.118.0"
 
         if (appVersionName) versionName = appVersionName
@@ -102,8 +109,8 @@ android {
         // Flag to enable support for the new language APIs
         coreLibraryDesugaringEnabled true
 
-        sourceCompatibility JavaVersion.VERSION_1_8
-        targetCompatibility JavaVersion.VERSION_1_8
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
     }
 
     externalNativeBuild {

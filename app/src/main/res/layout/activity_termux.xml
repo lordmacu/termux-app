@@ -20,7 +20,7 @@
             android:id="@+id/drawer_layout"
             android:layout_width="match_parent"
             android:layout_alignParentTop="true"
-            android:layout_above="@+id/terminal_toolbar_view_pager"
+            android:layout_above="@+id/bottom_bar_container"
             android:layout_height="match_parent">
 
             <com.termux.view.TerminalView
@@ -57,6 +57,22 @@
                         android:background="@null"
                         android:contentDescription="@string/action_open_settings"
                         app:tint="?attr/termuxActivityDrawerImageTint" />
+                    <ImageButton
+                        android:id="@+id/theme_picker_button"
+                        android:layout_width="40dp"
+                        android:layout_height="40dp"
+                        android:src="@drawable/ic_palette"
+                        android:background="@null"
+                        android:contentDescription="Seleccionar tema"
+                        app:tint="?attr/termuxActivityDrawerImageTint" />
+                    <ImageButton
+                        android:id="@+id/font_picker_button"
+                        android:layout_width="40dp"
+                        android:layout_height="40dp"
+                        android:src="@drawable/ic_font"
+                        android:background="@null"
+                        android:contentDescription="Seleccionar fuente"
+                        app:tint="?attr/termuxActivityDrawerImageTint" />
                 </LinearLayout>
 
                 <ListView
@@ -67,6 +83,52 @@
                     android:layout_weight="1"
                     android:choiceMode="singleChoice"
                     android:longClickable="true" />
+
+                <!-- SSH Bookmarks section -->
+                <View
+                    android:layout_width="match_parent"
+                    android:layout_height="1dp"
+                    android:background="?android:attr/listDivider" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal"
+                    android:gravity="center_vertical"
+                    android:paddingStart="8dp"
+                    android:paddingEnd="4dp"
+                    android:paddingTop="4dp"
+                    android:paddingBottom="2dp">
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="SSH"
+                        android:textSize="11sp"
+                        android:textAllCaps="true"
+                        android:textStyle="bold"
+                        android:textColor="?android:attr/textColorSecondary" />
+
+                    <ImageButton
+                        android:id="@+id/ssh_add_button"
+                        android:layout_width="32dp"
+                        android:layout_height="32dp"
+                        android:src="@android:drawable/ic_input_add"
+                        android:background="@null"
+                        android:contentDescription="Agregar conexión SSH"
+                        app:tint="?attr/termuxActivityDrawerImageTint" />
+                </LinearLayout>
+
+                <ListView
+                    android:id="@+id/ssh_bookmarks_list"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:maxHeight="160dp"
+                    android:nestedScrollingEnabled="true"
+                    android:longClickable="true"
+                    android:divider="@android:color/transparent"
+                    android:dividerHeight="2dp" />
 
                 <LinearLayout
                     style="?android:attr/buttonBarStyle"
@@ -94,13 +156,139 @@
 
         </androidx.drawerlayout.widget.DrawerLayout>
 
-        <androidx.viewpager.widget.ViewPager
-            android:id="@+id/terminal_toolbar_view_pager"
-            android:visibility="gone"
+        <!-- Bottom section: quick-phrase bar + extra keys toolbar -->
+        <LinearLayout
+            android:id="@+id/bottom_bar_container"
             android:layout_width="match_parent"
-            android:layout_height="37.5dp"
-            android:background="@color/black"
-            android:layout_alignParentBottom="true" />
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:layout_alignParentBottom="true">
+
+            <!-- Quick-phrase bar (hidden until PHRASES key is pressed) -->
+            <LinearLayout
+                android:id="@+id/phrase_bar"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:background="#0d0d0d"
+                android:visibility="gone"
+                android:paddingStart="6dp"
+                android:paddingEnd="6dp"
+                android:paddingTop="4dp"
+                android:paddingBottom="4dp"
+                android:gravity="center_vertical">
+
+                <Button
+                    android:id="@+id/phrase_current_button"
+                    style="@style/Widget.AppCompat.Button.Borderless"
+                    android:layout_width="0dp"
+                    android:layout_height="40dp"
+                    android:layout_weight="1"
+                    android:textSize="13sp"
+                    android:textColor="@android:color/white"
+                    android:singleLine="true"
+                    android:ellipsize="end"
+                    android:gravity="center_vertical|start"
+                    android:paddingStart="10dp"
+                    android:paddingEnd="6dp"
+                    android:background="#1a1a2e"
+                    android:text="…" />
+
+                <ImageButton
+                    android:id="@+id/phrase_selector_button"
+                    android:layout_width="36dp"
+                    android:layout_height="40dp"
+                    android:layout_marginStart="4dp"
+                    android:src="@drawable/ic_phrase_list"
+                    android:background="@null"
+                    android:alpha="0.7"
+                    android:contentDescription="Seleccionar frase" />
+
+            </LinearLayout>
+
+            <androidx.viewpager.widget.ViewPager
+                android:id="@+id/terminal_toolbar_view_pager"
+                android:visibility="gone"
+                android:layout_width="match_parent"
+                android:layout_height="37.5dp"
+                android:background="@color/black" />
+
+        </LinearLayout>
+
+        <!-- SSH / Logout button - top-right corner (always visible) -->
+        <ImageButton
+            android:id="@+id/ssh_manager_button"
+            android:layout_width="36dp"
+            android:layout_height="36dp"
+            android:layout_alignParentTop="true"
+            android:layout_alignParentEnd="true"
+            android:layout_marginTop="4dp"
+            android:layout_marginEnd="4dp"
+            android:src="@drawable/ic_ssh"
+            android:background="@android:color/transparent"
+            android:alpha="0.55"
+            android:contentDescription="Administrar conexiones SSH"
+            android:padding="6dp" />
+
+        <!-- Sessions drawer button - to the left of SSH button -->
+        <ImageButton
+            android:id="@+id/sessions_drawer_button"
+            android:layout_width="36dp"
+            android:layout_height="36dp"
+            android:layout_alignParentTop="true"
+            android:layout_toStartOf="@id/ssh_manager_button"
+            android:layout_marginTop="4dp"
+            android:layout_marginEnd="2dp"
+            android:src="@drawable/ic_sessions"
+            android:background="@android:color/transparent"
+            android:alpha="0.55"
+            android:contentDescription="Mostrar terminales"
+            android:padding="6dp" />
+
+        <!-- Claude floating button - below SSH button, only shown if detected on SSH server -->
+        <ImageButton
+            android:id="@+id/claude_float_button"
+            android:layout_width="36dp"
+            android:layout_height="36dp"
+            android:layout_alignParentEnd="true"
+            android:layout_below="@id/ssh_manager_button"
+            android:layout_marginTop="6dp"
+            android:layout_marginEnd="4dp"
+            android:src="@drawable/ic_claude"
+            android:background="@drawable/bg_claude_button"
+            android:contentDescription="Abrir Claude"
+            android:padding="8dp"
+            android:visibility="gone" />
+
+        <!-- Codex floating button - below Claude button, only shown if detected on SSH server -->
+        <ImageButton
+            android:id="@+id/codex_float_button"
+            android:layout_width="36dp"
+            android:layout_height="36dp"
+            android:layout_alignParentEnd="true"
+            android:layout_below="@id/claude_float_button"
+            android:layout_marginTop="6dp"
+            android:layout_marginEnd="4dp"
+            android:src="@drawable/ic_codex"
+            android:background="@drawable/bg_codex_button"
+            android:contentDescription="Abrir Codex"
+            android:padding="8dp"
+            android:visibility="gone" />
+
+        <!-- OpenCode floating button - below Codex button, only shown if detected on SSH server -->
+        <ImageButton
+            android:id="@+id/opencode_float_button"
+            android:layout_width="36dp"
+            android:layout_height="36dp"
+            android:layout_alignParentEnd="true"
+            android:layout_below="@id/codex_float_button"
+            android:layout_marginTop="6dp"
+            android:layout_marginEnd="4dp"
+            android:src="@drawable/ic_opencode"
+            android:background="@drawable/bg_opencode_button"
+            android:contentDescription="Abrir OpenCode"
+            android:padding="8dp"
+            android:visibility="gone" />
 
     </RelativeLayout>
 

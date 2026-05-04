@@ -13,7 +13,9 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.AdapterView;
 import android.widget.ArrayAdapter;
+import android.widget.ImageButton;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.core.content.ContextCompat;
@@ -89,6 +91,66 @@ public class TermuxSessionsListViewController extends ArrayAdapter<TermuxSession
         int defaultColor = shouldEnableDarkTheme ? Color.WHITE : Color.BLACK;
         int color = sessionRunning || sessionAtRow.getExitStatus() == 0 ? defaultColor : Color.RED;
         sessionTitleView.setTextColor(color);
+
+        ImageButton deleteBtn = sessionRowView.findViewById(R.id.session_delete);
+        if (deleteBtn != null) {
+            deleteBtn.setOnClickListener(v -> {
+                if (getCount() <= 1) {
+                    Toast.makeText(mActivity,
+                        "No puedes cerrar la única sesión",
+                        Toast.LENGTH_SHORT).show();
+                    return;
+                }
+                final TermuxSession toRemove = getItem(position);
+                if (toRemove == null) return;
+                final String label = TextUtils.isEmpty(sessionAtRow.mSessionName)
+                    ? "[" + (position + 1) + "]"
+                    : sessionAtRow.mSessionName;
+                final TerminalSession ts = toRemove.getTerminalSession();
+                new android.app.AlertDialog.Builder(mActivity)
+                    .setTitle("Cerrar sesión")
+                    .setMessage("¿Cerrar la sesión " + label + "?")
+                    .setPositiveButton("Cerrar", (d, w) -> {
+                        android.util.Log.i("SessionDelete", "User confirmed delete for " + label);
+                        android.util.Log.i("SessionDelete",
+                            "TerminalSession=" + ts + ", isRunning=" + (ts != null && ts.isRunning()));
+                        if (ts != null) {
+                            ts.finishIfRunning();
+                            android.util.Log.i("SessionDelete", "finishIfRunning() called");
+                        }
+                        // Force-remove from service list in case the exit callback is delayed.
+                        mActivity.getTerminalView().postDelayed(() -> {
+                            try {
+                                com.termux.app.TermuxService svc = mActivity.getTermuxService();
+                                if (svc == null) {
+                                    android.util.Log.w("SessionDelete", "svc is null!");
+                                    return;
+                                }
+                                int idx = svc.getIndexOfSession(ts);
+                                int sizeBefore = svc.getTermuxSessionsSize();
+                                android.util.Log.i("SessionDelete",
+                                    "Post-kill check: index=" + idx + ", size=" + sizeBefore);
+                                if (idx >= 0) {
+                                    android.util.Log.w("SessionDelete",
+                                        "Session still present after SIGKILL, forcing removal");
+                                    boolean removed = svc.getTermuxSessions().remove(toRemove);
+                                    int sizeAfter = svc.getTermuxSessionsSize();
+                                    android.util.Log.i("SessionDelete",
+                                        "Direct list.remove() returned=" + removed
+                                        + ", sizeAfter=" + sizeAfter);
+                                    notifyDataSetChanged();
+                                    android.util.Log.i("SessionDelete",
+                                        "notifyDataSetChanged() called; adapter count=" + getCount());
+                                }
+                            } catch (Throwable t) {
+                                android.util.Log.e("SessionDelete", "Force-remove failed", t);
+                            }
+                        }, 500);
+                    })
+                    .setNegativeButton("Cancelar", null)
+                    .show();
+            });
+        }
         return sessionRowView;
     }
 

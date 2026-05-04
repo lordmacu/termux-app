@@ -65,6 +65,12 @@ public interface TerminalViewClient {
 
     void onEmulatorSet();
 
+    /**
+     * Called when voice dictation text needs to be optimized via LLM before sending to terminal.
+     * @param text The dictated text to optimize.
+     */
+    void onTextToOptimize(String text);
+
 
     void logError(String tag, String message);
 
